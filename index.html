@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hanzi Writing Quiz</title>
+<meta name="description" content="Write simplified Chinese characters from memory: 8,105 standard characters in frequency-ordered sets, with a drawing grid, self-marking and example sentences.">
+<meta name="theme-color" content="#eaf0eb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101d18" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="写字">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700&family=Source+Sans+3:wght@400;600;700&display=swap">
+<style>
+/* Layout: a school exercise book by day, a chalkboard by night. One column of sets on the
+   home view; in a quiz, the prompt sits beside a square 米字格 writing grid (stacked on phones). */
+:root{
+  color-scheme:light;
+  --paper:#eaf0eb; --sheet:#fbfcfa; --ink:#17231e; --ink-2:#55655d; --rule:#cdd9d1;
+  --grid:#58a382; --accent:#1c6a4b; --accent-ink:#ffffff; --accent-soft:#dcefe5;
+  --miss:#bd3d27; --miss-soft:#f8e2dc; --stroke:#121a17; --lock:#8b9a92;
+  --han:"Kaiti SC","STKaiti","KaiTi","BiauKai","Noto Serif SC","Songti SC",serif;
+  --song:"Noto Serif SC","Songti SC","SimSun",serif;
+  --ui:"Source Sans 3","Segoe UI",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#101d18; --sheet:#182a23; --ink:#e8efe9; --ink-2:#9db0a6; --rule:#2c4238;
+    --grid:#4c8d70; --accent:#84d6ad; --accent-ink:#0d1a14; --accent-soft:#1e3b2f;
+    --miss:#f29079; --miss-soft:#41231c; --stroke:#f5f6ee; --lock:#6f8479; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#101d18; --sheet:#182a23; --ink:#e8efe9; --ink-2:#9db0a6; --rule:#2c4238;
+  --grid:#4c8d70; --accent:#84d6ad; --accent-ink:#0d1a14; --accent-soft:#1e3b2f;
+  --miss:#f29079; --miss-soft:#41231c; --stroke:#f5f6ee; --lock:#6f8479; color-scheme:dark;
+}
+*{box-sizing:border-box}
+:root{padding-top:env(safe-area-inset-top,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+[hidden]{display:none!important}
+img{max-width:100%}
+body{margin:0}
+html,body{min-height:100%}
+body{background:var(--paper);color:var(--ink);font:400 16px/1.45 var(--ui);-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,summary:focus-visible,[role="switch"]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1040px;margin:0 auto;padding-inline:16px;padding-block:20px 40px}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- home ---------- */
+.masthead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 24px;padding-bottom:18px;border-bottom:1px solid var(--rule)}
+.masthead h1{margin:0;font:700 clamp(26px,5vw,36px)/1.1 var(--song);letter-spacing:.01em;text-wrap:balance}
+.masthead h1 span{font-family:var(--ui);font-weight:600;font-size:.5em;color:var(--ink-2);margin-left:.5em;letter-spacing:.02em;white-space:nowrap}
+.masthead p{margin:8px 0 0;color:var(--ink-2);max-width:56ch}
+.tally{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.tally b{font:700 28px/1 var(--ui)}
+.tally small{color:var(--ink-2);font-size:14px}
+.btn{border:1px solid var(--rule);background:var(--sheet);border-radius:8px;padding:10px 16px;font-weight:600;min-height:44px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.miss{border-color:var(--miss);color:var(--miss)}
+.btn.quiet{border-color:transparent;background:transparent;color:var(--ink-2);padding-inline:10px}
+.btn[disabled]{opacity:.45;cursor:default}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+label.btn{display:inline-flex;align-items:center;cursor:pointer}
+label.btn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+kbd{font:600 11px/1 var(--ui);border:1px solid currentColor;border-radius:4px;padding:2px 5px;opacity:.6;margin-left:8px}
+.band{margin-top:26px}
+.band h2{margin:0 0 10px;font:600 13px/1 var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+.sets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.set{display:flex;flex-direction:column;gap:6px;text-align:left;background:var(--sheet);border:1px solid var(--rule);border-radius:8px;padding:12px;min-width:0}
+.set:hover:not([disabled]){border-color:var(--accent)}
+.set .top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--ink-2)}
+.set .peek{font:500 22px/1.2 var(--song);letter-spacing:.12em;white-space:nowrap;overflow:hidden}
+.set .bar{height:5px;border-radius:3px;background:var(--rule);overflow:hidden;display:flex}
+.set .bar i{display:block;height:100%;background:var(--accent)}
+.set .bar i.m{background:var(--miss)}
+.set .foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px;font-size:13px;color:var(--ink-2)}
+.set .foot span{white-space:nowrap}
+.set[disabled]{cursor:default;background:transparent;border-style:dashed}
+.set[disabled] .peek{color:var(--lock);filter:blur(5px);user-select:none}
+.set[disabled] .top,.set[disabled] .foot{color:var(--lock)}
+.set.done{border-color:var(--accent)}
+.set.here{box-shadow:0 0 0 2px var(--accent)}
+.chip{font-weight:600;font-size:12px;border-radius:99px;padding:2px 8px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+.set[disabled] .chip{background:transparent;color:var(--lock);padding:0;display:inline-flex;gap:4px;align-items:center}
+.about{margin-top:34px;border-top:1px solid var(--rule);padding-top:14px;color:var(--ink-2);font-size:14px}
+.about summary{cursor:pointer;font-weight:600;color:var(--ink)}
+.about p{max-width:70ch;margin:10px 0}
+.about a{color:var(--accent)}
+.resetrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.sync{font-size:13px;color:var(--ink-2)}
+
+/* ---------- quiz ---------- */
+.qhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.qhead .where{font-weight:600}
+.qhead .where small{font-weight:400;color:var(--ink-2);margin-left:6px}
+.qhead .meter{flex:1 1 160px;display:flex;align-items:center;gap:10px;min-width:0}
+.qhead .bar{flex:1;height:6px;border-radius:3px;background:var(--rule);overflow:hidden}
+.qhead .bar i{display:block;height:100%;background:var(--accent);transition:width .25s}
+.qhead .left{font-size:14px;color:var(--ink-2);white-space:nowrap}
+.card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:28px;margin-top:16px;background:var(--sheet);border:1px solid var(--rule);border-radius:10px;padding:24px}
+.prompt{display:flex;flex-direction:column;gap:16px;min-width:0}
+.cue{display:flex;align-items:center;gap:18px;min-width:0}
+.cue .slot{flex:none;width:92px;height:92px;border:1.5px solid var(--grid);border-radius:4px;display:grid;place-items:center;font:500 68px/1 var(--han);position:relative;background:
+  linear-gradient(var(--grid),var(--grid)) center/100% 1px no-repeat,linear-gradient(var(--grid),var(--grid)) center/1px 100% no-repeat;background-blend-mode:normal}
+.cue .slot.empty{color:var(--grid);font:600 30px/1 var(--ui)}
+.cue .slot:not(.empty){background:none}
+.cue .py{font:700 clamp(28px,6vw,40px)/1.1 var(--ui);overflow-wrap:anywhere}
+.cue .tag{font-size:13px;color:var(--ink-2);margin-top:4px}
+.def{font-size:18px;line-height:1.4;overflow-wrap:anywhere}
+.def.none{color:var(--ink-2);font-size:15px}
+.words{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.words li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.words .w{font:500 22px/1.3 var(--song)}
+.words .wp{color:var(--accent);font-weight:600}
+.words .g{color:var(--ink-2);font-size:15px;min-width:0;overflow-wrap:anywhere}
+.label{font:600 12px/1 var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+.blank{display:inline-block;width:1em;height:1em;vertical-align:-.12em;border:1.5px solid var(--grid);border-radius:3px;margin:0 .06em}
+.hit{color:var(--accent);font-weight:700}
+.switches{display:flex;flex-wrap:wrap;gap:8px 18px;padding-top:14px;border-top:1px solid var(--rule)}
+.sw{display:inline-flex;align-items:center;gap:8px;background:none;border:0;padding:6px 0;min-height:40px;font-weight:600}
+.sw i{width:38px;height:22px;border-radius:11px;background:var(--rule);position:relative;flex:none;transition:background .15s}
+.sw i::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--sheet);transition:transform .15s}
+.sw[aria-checked="true"] i{background:var(--accent)}
+.sw[aria-checked="true"] i::after{transform:translateX(16px)}
+.sw[disabled]{opacity:.45;cursor:default}
+.sents{display:flex;flex-direction:column;gap:14px;margin:0;padding:0;list-style:none}
+.sents .zh{font:500 21px/1.5 var(--song);overflow-wrap:anywhere}
+.sents .spy{color:var(--ink-2);font-size:15px;line-height:1.4;margin-top:2px;overflow-wrap:anywhere}
+.nosent{color:var(--ink-2);font-size:15px;margin:0}
+.pad{display:flex;flex-direction:column;gap:10px;min-width:0}
+.sheet{position:relative;width:100%;max-width:400px;aspect-ratio:1/1;margin-inline:auto;background:var(--paper);border-radius:6px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.sheet svg,.sheet canvas,.ghost{position:absolute;inset:0;width:100%;height:100%}
+.sheet canvas{cursor:crosshair;touch-action:none}
+.ghost{display:grid;place-items:center;font-family:var(--han);font-weight:500;line-height:1;color:var(--miss);opacity:.3;pointer-events:none}
+.tools{display:flex;justify-content:center;gap:4px;flex-wrap:wrap}
+.tools .btn{min-height:40px;padding:6px 12px;font-size:15px}
+.actions{display:flex;gap:10px;margin-top:16px}
+.actions .btn{flex:1;min-height:52px;font-size:17px}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:8px;font-weight:600;z-index:5;max-width:calc(100% - 32px)}
+.done{background:var(--sheet);border:1px solid var(--rule);border-radius:10px;padding:28px 24px;margin-top:16px}
+.done h2{margin:0 0 6px;font:700 26px/1.2 var(--song)}
+.done p{margin:0 0 16px;color:var(--ink-2);max-width:60ch}
+.missed{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px;padding:0;list-style:none}
+.missed li{border:1px solid var(--rule);border-radius:6px;padding:6px 10px;text-align:center;min-width:56px}
+.missed b{display:block;font:500 28px/1.2 var(--han)}
+.missed small{color:var(--ink-2);font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.load{padding:40px 0;color:var(--ink-2)}
+@media (max-width:760px){
+  .sets{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+  .wrap{padding-block:14px 110px}
+  .card{grid-template-columns:minmax(0,1fr);gap:18px;padding:16px}
+  .cue .slot{width:72px;height:72px;font-size:52px}
+  .actions{position:fixed;left:0;right:0;bottom:0;margin:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--paper);border-top:1px solid var(--rule);z-index:4}
+  kbd{display:none}
+  .sheet{max-width:min(100%,360px)}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><p class="load">Loading…</p></div>
+
+<script>
+(function(){
+"use strict";
+var META={"total": 8105, "nfreq": 6960, "sent2": 3646, "own": 1152, "peek": "的一是不日军者意解水名真完设式色深商算质武红响虽仍男钱破洲冲射略户烈洋哥虑幸均销玉镇雪午街促延震烧距裁偏愈潮粮缩诊奴摄丧彭拔骗凤陶兽帐饰琴衰瓶恼隶履涨耀丑劣柯寸贼亭夕爹栏逝窃艳伞碑挪琼滞玫硕钓沾诈斋瞒衬匈钧竖蜀甩涯枕烁嗅叭熬菱盏匿吱莺烫蛙歹徊梨肪涕饷蕉铀苔疚鲤戎肇殉桔瞿闽酋攘诘篡萃贻揖觑羔俟渲榄偕漩蹭翌撂蛊甥璐羹缄晾俸啜垛淇瓒芮蚣闩铿銮沅棣旌獾濂铠皙庑歆蝮蹶儆觎讫滓骛鱿苫犷桎霰飨揄蜊幄闼戕碜鼹猷竽忤遢旎瘛莒萸妗稔跎巽曷逖醢呲崾溆箧刖鲮訇篪鲀谰孬疃蛏髌茔蕖狍憷锛鲚嘬庹湔氙铑蒡杪睚莨尻罨毽砑碶剀郿骝檫砟髫儇狴迮攉禊箐癍蒽赕躜鳀箖遘阘眭靺鞨铥瘅邘艴柃毹鳂禤穜筶𠳐峣牮疭扞圲圫朳𬀩𬀪旿昇䶮昺𪾢昽莰𬜯鄀莝堎堐埼埫弶𬯎婞娵廆鄌旐𬮱煟煓溍溹㻬璆漦叇澴澭澼憺"};
+var TOTAL=META.total, SIZE=100, NT=Math.floor(TOTAL/SIZE), PASS=0.8, KEY="hanzi-writing-quiz-v1";
+var PEEK=Array.from(META.peek);
+function range(i){return [i*SIZE, i===NT-1?TOTAL:(i+1)*SIZE];}
+function len(i){var r=range(i);return r[1]-r[0];}
+function need(i){return Math.ceil(len(i)*PASS);}
+function fmt(n){return n.toLocaleString("en-US");}
+
+/* ---------- progress store ---------- */
+var store={v:1,t:{},m:{},unlocked:0,opt:{sent:false,py:false,ghost:true}};
+try{var raw=localStorage.getItem(KEY);if(raw){var p=JSON.parse(raw);if(p&&p.v===1){store.t=p.t||{};store.m=p.m||{};store.unlocked=p.unlocked|0;Object.assign(store.opt,p.opt||{});}}}catch(e){}
+function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){}}
+function states(i){var s=store.t[i]||"",n=len(i);if(s.length<n)s+="0".repeat(n-s.length);return s;}
+function count(i){var s=states(i),g=0,m=0;for(var k=0;k<s.length;k++){if(s[k]==="2")g++;else if(s[k]==="1")m++;}return {got:g,miss:m,n:s.length};}
+function setState(i,k,v){var s=states(i);store.t[i]=s.slice(0,k)+v+s.slice(k+1);store.m[i]=Date.now();}
+function refreshUnlock(){var before=store.unlocked;while(store.unlocked<NT-1&&count(store.unlocked).got>=need(store.unlocked))store.unlocked++;return store.unlocked>before;}
+function totalGot(){var g=0;for(var i=0;i<NT;i++)if(store.t[i])g+=count(i).got;return g;}
+
+/* ---------- progress lives in this browser; backups move it between devices ---------- */
+function syncLabel(){return "Progress is saved in this browser on this device. Export a backup file to keep it safe or to move it to another device.";}
+function paintSync(){}
+function push(){}
+function merge(r){
+  var changed=false;
+  var rt=r.t||{},rm=r.m||{};
+  Object.keys(rt).forEach(function(k){if(/^\d+$/.test(k)&&+k<NT&&(rm[k]||0)>(store.m[k]||0)&&typeof rt[k]==="string"&&/^[012]*$/.test(rt[k])){store.t[k]=rt[k].slice(0,len(+k));store.m[k]=rm[k];changed=true;}});
+  if((r.unlocked|0)>store.unlocked){store.unlocked=Math.min(NT-1,r.unlocked|0);changed=true;}
+  refreshUnlock();
+  if(changed)saveLocal();
+  return {changed:changed};
+}
+function exportProgress(){
+  var data=JSON.stringify({v:1,app:"hanzi-writing-quiz",t:store.t,m:store.m,unlocked:store.unlocked,u:Date.now()});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([data],{type:"application/json"}));
+  a.download="hanzi-progress-"+new Date().toISOString().slice(0,10)+".json";
+  document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1500);
+  toast("Backup saved");
+}
+function importProgress(file){
+  var fr=new FileReader();
+  fr.onload=function(){
+    try{var r=JSON.parse(fr.result);if(!r||r.v!==1||typeof r.t!=="object")throw 0;
+      var res=merge(r);renderHome();toast(res.changed?"Backup imported":"Nothing newer in that backup");}
+    catch(e){toast("That file is not a progress backup from this quiz");}
+  };
+  fr.readAsText(file);
+}
+var deferredPrompt=null;
+function installApp(){var p=deferredPrompt;if(!p)return;deferredPrompt=null;p.prompt();p.userChoice.then(function(){if(view==="home")renderHome();},function(){});}
+window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();deferredPrompt=e;if(view==="home")renderHome();});
+window.addEventListener("appinstalled",function(){deferredPrompt=null;if(view==="home")renderHome();});
+
+/* ---------- data ---------- */
+var chunks={};
+function loadChunk(c){
+  if(!chunks[c])chunks[c]=fetch("data/c"+c+".json").then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json();}).catch(function(e){delete chunks[c];throw e;});
+  return chunks[c];
+}
+function loadSet(i){
+  var r=range(i),c0=Math.floor(r[0]/1000),c1=Math.floor((r[1]-1)/1000),ps=[];
+  for(var c=c0;c<=c1;c++)ps.push(loadChunk(c));
+  return Promise.all(ps).then(function(arr){var out=[];for(var k=r[0];k<r[1];k++){out.push(arr[Math.floor(k/1000)-c0][k%1000]);}return out;});
+}
+
+/* ---------- dom helpers ---------- */
+var app=document.getElementById("app"),view="home";
+function el(tag,attrs){
+  var n=document.createElement(tag);
+  if(attrs)for(var k in attrs){if(k==="text")n.textContent=attrs[k];else if(k==="on"){for(var ev in attrs.on)n.addEventListener(ev,attrs.on[ev]);}else if(attrs[k]!==false&&attrs[k]!=null)n.setAttribute(k,attrs[k]===true?"":attrs[k]);}
+  for(var i=2;i<arguments.length;i++){var c=arguments[i];if(c==null||c===false)continue;if(Array.isArray(c))c.forEach(function(x){if(x)n.appendChild(x);});else n.appendChild(typeof c==="string"?document.createTextNode(c):c);}
+  return n;
+}
+function svg(html){var d=document.createElement("div");d.innerHTML=html;return d.firstChild;}
+var LOCK='<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2.2" y="5.3" width="7.6" height="5.2" rx="1"/><path d="M4 5.3V3.8a2 2 0 0 1 4 0v1.5"/></svg>';
+function toast(msg){var t=el("div",{class:"toast",role:"status",text:msg});document.body.appendChild(t);setTimeout(function(){t.remove();},2600);}
+
+/* ---------- home ---------- */
+function frontier(){for(var i=0;i<=store.unlocked;i++){if(count(i).got<len(i))return i;}return store.unlocked;}
+function renderHome(){
+  view="home";
+  var got=totalGot(),here=frontier();
+  var head=el("header",{class:"masthead"},
+    el("div",null,
+      el("h1",null,"写字",el("span",{text:"Hanzi Writing Quiz"})),
+      el("p",{text:"Write each character from its sound and meaning, check it against the answer, and mark yourself. Get "+need(0)+" of a set’s "+SIZE+" right to unlock the next, rarer set."})),
+    el("div",{class:"tally"},
+      el("div",null,el("b",{class:"num",text:fmt(got)}),el("small",{text:" of "+fmt(TOTAL)+" characters written"})),
+      el("div",{class:"row"},
+        el("button",{class:"btn primary",id:"continue",on:{click:function(){startSet(here);}}},got?"Continue set "+(here+1):"Start set 1"),
+        deferredPrompt?el("button",{class:"btn",id:"install",on:{click:installApp}},"Install app"):null)));
+  var frag=[head];
+  for(var b=0;b<NT;b+=10){
+    var hi=Math.min(b+10,NT),grid=el("div",{class:"sets"});
+    for(var i=b;i<hi;i++)grid.appendChild(tile(i,here));
+    frag.push(el("section",{class:"band"},el("h2",{class:"num",text:"Characters "+fmt(b*SIZE+1)+"–"+fmt(range(hi-1)[1])}),grid));
+  }
+  frag.push(about());
+  app.replaceChildren.apply(app,frag);
+  paintSync();
+}
+function tile(i,here){
+  var c=count(i),r=range(i),locked=i>store.unlocked,done=c.got===c.n;
+  var chip=el("span",{class:"chip"});
+  if(locked){chip.appendChild(svg(LOCK));chip.appendChild(document.createTextNode("Locked"));}
+  else chip.textContent=done?"Complete":i===here?"Up next":c.got>=need(i)?"Passed":"Open";
+  var bar=el("div",{class:"bar"},el("i",{style:"width:"+(100*c.got/c.n)+"%"}),el("i",{class:"m",style:"width:"+(100*c.miss/c.n)+"%"}));
+  var foot=locked?(i===store.unlocked+1?"Needs "+need(i-1)+" in set "+i:"")
+    :c.got+" / "+c.n+(c.miss?" · "+c.miss+" to retry":"");
+  return el("button",{class:"set"+(done?" done":"")+(i===here&&!locked?" here":""),disabled:locked,"aria-label":"Set "+(i+1)+", characters "+(r[0]+1)+" to "+r[1]+(locked?", locked":", "+c.got+" of "+c.n+" written"),on:{click:function(){startSet(i);}}},
+    el("div",{class:"top"},el("span",{class:"num",text:"Set "+(i+1)}),chip),
+    el("div",{class:"peek",lang:"zh-Hans","aria-hidden":"true",text:PEEK.slice(i*4,i*4+4).join("")}),
+    bar,
+    el("div",{class:"foot num"},el("span",{text:fmt(r[0]+1)+"–"+fmt(r[1])}),el("span",{text:foot})));
+}
+function about(){
+  var confirmRow=el("div",{class:"resetrow"});
+  function ask(){
+    confirmRow.replaceChildren(el("span",{text:"Erase all progress and lock every set after the first?"}),
+      el("button",{class:"btn miss",id:"reset-yes",on:{click:function(){store.t={};store.m={};store.unlocked=0;saveLocal();renderHome();toast("Progress erased");}}},"Erase progress"),
+      el("button",{class:"btn",id:"reset-no",on:{click:idle}},"Keep it"));
+  }
+  function idle(){confirmRow.replaceChildren(el("button",{class:"btn",id:"reset",on:{click:ask}},"Reset progress"));}
+  idle();
+  var file=el("input",{type:"file",id:"import-file",accept:"application/json,.json",on:{change:function(){if(this.files&&this.files[0])importProgress(this.files[0]);this.value="";}}});
+  var backupRow=el("div",{class:"resetrow"},
+    el("button",{class:"btn",id:"export",on:{click:exportProgress}},"Export backup"),
+    el("label",{class:"btn",for:"import-file"},"Import backup",file));
+  var d=el("details",{class:"about"},el("summary",{text:"About the character list and sentences"}),
+    el("p",{text:"The quiz covers all "+fmt(TOTAL)+" characters of the 通用规范汉字表, the official table of standard simplified characters. They are ordered by how often they appear in Jun Da’s Modern Chinese Character Frequency List; the "+fmt(TOTAL-META.nfreq)+" characters that never appear in that corpus come last, in table order. Frequency lists that run to 10,000 fill the remainder with traditional and variant forms, which are left out here."}),
+    el("p",{text:"Two example sentences are available for "+fmt(META.sent2)+" characters, including every one of the 3,500 most common (一级字). Rarer characters fall back to the words they appear in. Sentences come from Tatoeba (CC BY 2.0 FR), plus about "+fmt(META.own)+" written for this quiz. Meanings and words come from Jun Da’s list and CC-CEDICT (CC BY-SA 4.0)."}),
+    el("p",{text:"Sentence pinyin is generated automatically, one syllable per character, and can pick the wrong reading for characters with several pronunciations."}),
+    el("p",{text:"The character data files in this app are shared under CC BY-SA 4.0."}),
+    el("p",{class:"sync",id:"sync",text:syncLabel()}),
+    backupRow,
+    confirmRow);
+  return d;
+}
+
+/* ---------- quiz ---------- */
+var S=null; // session
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function startSet(i){
+  if(i>store.unlocked)return;
+  view="quiz";
+  app.replaceChildren(el("p",{class:"load",text:"Loading set "+(i+1)+"…"}));
+  loadSet(i).then(function(items){
+    var st=states(i),q=[];
+    for(var k=0;k<items.length;k++)if(st[k]!=="2")q.push(k);
+    var review=q.length===0;
+    if(review)for(k=0;k<items.length;k++)q.push(k);
+    S={i:i,items:items,queue:shuffle(q),review:review,seen:0,missed:[],revealed:false,strokes:[]};
+    renderQuiz();
+  },function(){
+    app.replaceChildren(el("div",{class:"done"},el("h2",{text:"This set did not load"}),el("p",{text:"The character data could not be fetched. Check your connection and try again."}),
+      el("div",{class:"row"},el("button",{class:"btn primary",on:{click:function(){startSet(i);}}},"Try again"),el("button",{class:"btn",on:{click:renderHome}},"All sets"))));
+  });
+}
+function sw(id,label,on,disabled,fn,key){
+  return el("button",{class:"sw",id:id,role:"switch","aria-checked":on?"true":"false",disabled:disabled,on:{click:fn}},el("i"),el("span",{text:label}),key?el("kbd",{text:key}):null);
+}
+function blanked(text,ch,revealed){
+  var parts=text.split(ch),out=[];
+  parts.forEach(function(p,ix){if(ix)out.push(revealed?el("span",{class:"hit",text:ch}):el("span",{class:"blank",role:"img","aria-label":"blank"}));if(p)out.push(document.createTextNode(p));});
+  return out;
+}
+function renderQuiz(){
+  var i=S.i,k=S.queue[0],it=S.items[k],ch=it[0],r=range(i),c=count(i),rev=S.revealed;
+  var rank=r[0]+k+1;
+  var head=el("div",{class:"qhead"},
+    el("button",{class:"btn quiet",id:"back",on:{click:renderHome}},"‹ All sets"),
+    el("div",{class:"where num"},"Set "+(i+1),el("small",{text:fmt(r[0]+1)+"–"+fmt(r[1])})),
+    el("div",{class:"meter"},el("div",{class:"bar"},el("i",{style:"width:"+(100*c.got/c.n)+"%"})),
+      el("span",{class:"left num",text:c.got+" / "+c.n+" · "+S.queue.length+" left"})));
+  var slot=el("div",{class:"slot"+(rev?"":" empty"),lang:"zh-Hans","aria-label":rev?ch:"hidden character",text:rev?ch:"?"});
+  var cue=el("div",{class:"cue"},slot,el("div",{style:"min-width:0"},
+    el("div",{class:"py",lang:"zh-Latn",text:it[1]||"—"}),
+    el("div",{class:"tag num",text:"#"+fmt(rank)+" by frequency · "+["","一级 common","二级 less common","三级 names and technical"][it[3]]})));
+  var def=it[2]?el("div",{class:"def",text:it[2]}):el("div",{class:"def none",text:"No English gloss is available for this character."});
+  var words=null;
+  if(it[4].length){
+    words=el("div",null,el("div",{class:"label",text:"Used in"}),el("ul",{class:"words",style:"margin-top:8px"},it[4].map(function(w){
+      return el("li",null,el("span",{class:"w",lang:"zh-Hans"},blanked(w[0],ch,rev)),rev?el("span",{class:"wp",text:w[1]}):null,el("span",{class:"g",text:w[2]}));
+    })));
+  }
+  var o=store.opt;
+  var switches=el("div",{class:"switches"},
+    sw("sw-sent","Sentences",o.sent,false,function(){o.sent=!o.sent;saveLocal();renderQuiz();},"S"),
+    sw("sw-py","Sentence pinyin",o.py,!o.sent,function(){o.py=!o.py;saveLocal();renderQuiz();},"P"));
+  var sents=null;
+  if(o.sent){
+    sents=it[5].length?el("ul",{class:"sents"},it[5].map(function(s){
+      return el("li",null,el("div",{class:"zh",lang:"zh-Hans"},blanked(s[0],ch,rev)),o.py?el("div",{class:"spy",lang:"zh-Latn",text:s[1]}):null);
+    })):el("p",{class:"nosent",text:"No example sentences for this character"+(it[4].length?"; the words above are the context.":".")});
+    if(it[5].length===1)sents.appendChild(el("li",{class:"nosent",text:"Only one sentence is available for this character."}));
+  }
+  var prompt=el("div",{class:"prompt"},cue,def,words,switches,sents);
+
+  var sheet=el("div",{class:"sheet",id:"sheet"});
+  sheet.appendChild(svg('<svg viewBox="0 0 100 100" aria-hidden="true" preserveAspectRatio="none"><g fill="none" stroke="var(--grid)" vector-effect="non-scaling-stroke"><rect x="1" y="1" width="98" height="98" rx="2" stroke-width="1.2"/><g stroke-width=".5" stroke-dasharray="2 2" opacity=".75"><path d="M50 1V99M1 50H99M1 1L99 99M99 1L1 99"/></g></g></svg>'));
+  var ghost=el("div",{class:"ghost",lang:"zh-Hans","aria-hidden":"true",text:ch});
+  ghost.hidden=!(rev&&o.ghost);
+  sheet.appendChild(ghost);
+  var cv=el("canvas",{id:"pad","aria-label":"Writing area. Draw the character here."});
+  sheet.appendChild(cv);
+  var tools=el("div",{class:"tools"},
+    el("button",{class:"btn quiet",id:"undo",on:{click:function(){S.strokes.pop();redraw();}}},"Undo",el("kbd",{text:"Z"})),
+    el("button",{class:"btn quiet",id:"clear",on:{click:function(){S.strokes=[];redraw();}}},"Clear",el("kbd",{text:"C"})),
+    rev?sw("sw-ghost","Overlay answer",o.ghost,false,function(){o.ghost=!o.ghost;saveLocal();ghost.hidden=!o.ghost;this.setAttribute("aria-checked",o.ghost?"true":"false");}):null);
+  var pad=el("div",{class:"pad"},sheet,tools);
+  var card=el("div",{class:"card"},prompt,pad);
+  var actions=rev?el("div",{class:"actions"},
+      el("button",{class:"btn miss",id:"missed",on:{click:function(){judge(false);}}},"Missed it",el("kbd",{text:"1"})),
+      el("button",{class:"btn primary",id:"got",on:{click:function(){judge(true);}}},"Got it",el("kbd",{text:"2"})))
+    :el("div",{class:"actions"},el("button",{class:"btn primary",id:"reveal",on:{click:reveal}},"Show answer",el("kbd",{text:"Space"})));
+  app.replaceChildren(head,card,actions);
+  setupPad(cv,sheet,ghost);
+}
+function reveal(){if(!S||S.revealed)return;S.revealed=true;renderQuiz();}
+function judge(ok){
+  if(!S||!S.revealed)return;
+  var k=S.queue.shift();
+  setState(S.i,k,ok?"2":"1");
+  S.seen++;
+  if(!ok){if(S.missed.indexOf(k)<0)S.missed.push(k);S.queue.splice(Math.min(S.queue.length,3+Math.floor(Math.random()*3)),0,k);}
+  var opened=refreshUnlock();
+  saveLocal();push();
+  if(opened)toast("Set "+(store.unlocked+1)+" unlocked");
+  S.revealed=false;S.strokes=[];
+  if(S.queue.length)renderQuiz();else renderDone();
+}
+function renderDone(){
+  view="done";
+  var i=S.i,c=count(i),nextOpen=i+1<NT&&store.unlocked>=i+1;
+  var kids=[el("h2",{text:"Set "+(i+1)+" complete"}),
+    el("p",{class:"num",text:"All "+c.n+" characters written correctly."+(S.missed.length?" You needed a second try on "+S.missed.length+".":" None needed a second try.")})];
+  if(S.missed.length)kids.push(el("ul",{class:"missed"},S.missed.map(function(k){var it=S.items[k];return el("li",null,el("b",{lang:"zh-Hans",text:it[0]}),el("small",{text:it[1]}));})));
+  kids.push(el("div",{class:"row"},
+    nextOpen?el("button",{class:"btn primary",id:"next",on:{click:function(){startSet(i+1);}}},"Start set "+(i+2)):null,
+    el("button",{class:"btn",id:"again",on:{click:function(){startSet(i);}}},"Review this set"),
+    el("button",{class:"btn",id:"home",on:{click:renderHome}},"All sets")));
+  app.replaceChildren(el("div",{class:"done"},kids));
+}
+
+/* ---------- writing pad ---------- */
+var pad={cv:null,ctx:null,size:0,ro:null};
+function ink(){return getComputedStyle(document.documentElement).getPropertyValue("--stroke").trim()||"#111";}
+function setupPad(cv,sheet,ghost){
+  if(pad.ro)pad.ro.disconnect();
+  pad.cv=cv;pad.ctx=cv.getContext("2d");
+  function fit(){
+    var w=sheet.clientWidth;if(!w)return;
+    var dpr=Math.min(window.devicePixelRatio||1,3);
+    pad.size=w;cv.width=Math.round(w*dpr);cv.height=Math.round(w*dpr);
+    pad.ctx.setTransform(dpr,0,0,dpr,0,0);
+    ghost.style.fontSize=(w*0.8)+"px";
+    redraw();
+  }
+  if(window.ResizeObserver){pad.ro=new ResizeObserver(fit);pad.ro.observe(sheet);}
+  fit();
+  var cur=null,last=null;
+  function pt(e){var r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height,t:e.timeStamp};}
+  function add(e){
+    var p=pt(e),w=1;
+    if(last){
+      var d=Math.hypot(p.x-last.x,p.y-last.y),dt=Math.max(1,p.t-last.t);
+      if(d<0.004)return;
+      var target=1.4-Math.min(d/dt/0.006,1)*0.8;
+      w=last.w+(target-last.w)*0.35;
+    }
+    p.w=w;cur.push([p.x,p.y,w]);last=p;
+    drawStroke(cur,Math.max(0,cur.length-3));
+  }
+  cv.addEventListener("pointerdown",function(e){
+    if(e.button!==undefined&&e.button>0)return;
+    e.preventDefault();
+    try{cv.setPointerCapture(e.pointerId);}catch(x){}
+    cur=[];last=null;S.strokes.push(cur);add(e);
+  });
+  cv.addEventListener("pointermove",function(e){
+    if(!cur)return;e.preventDefault();
+    var evs=e.getCoalescedEvents?e.getCoalescedEvents():[];
+    if(evs.length)evs.forEach(add);else add(e);
+  });
+  function end(){if(cur&&cur.length===1)drawStroke(cur,0);cur=null;last=null;}
+  cv.addEventListener("pointerup",end);cv.addEventListener("pointercancel",end);
+}
+function drawStroke(s,from){
+  var c=pad.ctx,z=pad.size,base=z*0.026;
+  c.strokeStyle=c.fillStyle=ink();c.lineCap="round";c.lineJoin="round";
+  if(s.length===1){c.beginPath();c.arc(s[0][0]*z,s[0][1]*z,base*0.6,0,Math.PI*2);c.fill();return;}
+  for(var i=Math.max(1,from);i<s.length;i++){
+    var a=s[i-1],b=s[i],p0=i>1?s[i-2]:a;
+    var m0x=(p0[0]+a[0])/2,m0y=(p0[1]+a[1])/2,m1x=(a[0]+b[0])/2,m1y=(a[1]+b[1])/2;
+    c.lineWidth=base*((a[2]+b[2])/2);
+    c.beginPath();
+    if(i===1){c.moveTo(a[0]*z,a[1]*z);c.lineTo(m1x*z,m1y*z);}
+    else{c.moveTo(m0x*z,m0y*z);c.quadraticCurveTo(a[0]*z,a[1]*z,m1x*z,m1y*z);}
+    if(i===s.length-1){c.lineTo(b[0]*z,b[1]*z);}
+    c.stroke();
+  }
+}
+function redraw(){
+  if(!pad.ctx||!S)return;
+  pad.ctx.clearRect(0,0,pad.size,pad.size);
+  S.strokes.forEach(function(s){if(s.length)drawStroke(s,0);});
+}
+// chalk and ink swap with the theme
+try{window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",redraw);}catch(e){}
+try{new MutationObserver(redraw).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});}catch(e){}
+
+/* ---------- keyboard ---------- */
+document.addEventListener("keydown",function(e){
+  if(view!=="quiz"||!S||e.metaKey||e.ctrlKey||e.altKey)return;
+  var k=e.key.toLowerCase();
+  if(document.activeElement&&document.activeElement.tagName==="BUTTON"&&(k===" "||k==="enter"))return;
+  if(k===" "||k==="enter"){e.preventDefault();if(!S.revealed)reveal();}
+  else if(k==="1"||k==="arrowleft"){if(S.revealed){e.preventDefault();judge(false);}}
+  else if(k==="2"||k==="arrowright"){if(S.revealed){e.preventDefault();judge(true);}}
+  else if(k==="s"){store.opt.sent=!store.opt.sent;saveLocal();renderQuiz();}
+  else if(k==="p"){if(store.opt.sent){store.opt.py=!store.opt.py;saveLocal();renderQuiz();}}
+  else if(k==="z"){S.strokes.pop();redraw();}
+  else if(k==="c"){S.strokes=[];redraw();}
+});
+
+refreshUnlock();
+renderHome();
+if("serviceWorker" in navigator&&location.protocol!=="file:"){
+  window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});
+}
+})();
+</script>
+</body>
+</html>
