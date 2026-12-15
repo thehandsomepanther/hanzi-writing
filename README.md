@@ -30,6 +30,13 @@ On iPhone and iPad, an installed home-screen app keeps its own storage, separate
 
 If you change any file, edit `sw.js` and bump `VERSION` (for example to `"v2"`). Installed copies then download the new files the next time they open with a connection.
 
+## Source files
+
+The `src/` folder holds material the app was built from. Nothing in it is loaded by the app.
+
+- `src/extra_sentences.tsv`: the roughly 1,150 example sentences written for this quiz, one per line as `character<TAB>sentence`. They fill gaps for common characters that Tatoeba has too few sentences for. A key can hold two characters when one sentence serves both, as with `鸳鸯`.
+- `src/artifact-template.html`: the original version of the page, made to run as a claude.ai artifact. It keeps progress in the viewer's claude.ai account instead of the browser, and has a `__META__` placeholder where the build inserted the character counts.
+
 ## Sources and licenses
 
 - Character list: 通用规范汉字表 (2013), State Council of the People's Republic of China.
